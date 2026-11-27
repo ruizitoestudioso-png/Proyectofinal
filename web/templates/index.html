@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monitor de temperatura y humedad</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Monitor de temperatura y humedad</h1>
+    <p class="sub">Raspberry Pi · DHT22 · <span id="estado">conectando…</span></p>
+  </header>
+
+  <main>
+    <div id="banner-alerta" class="banner" hidden></div>
+
+    <section class="tarjetas">
+      <article class="tarjeta" id="tarjeta-temp">
+        <h2>Temperatura</h2>
+        <p class="valor"><span id="temp">--</span><small>°C</small></p>
+        <p class="rango" id="rango-temp"></p>
+      </article>
+      <article class="tarjeta" id="tarjeta-hum">
+        <h2>Humedad</h2>
+        <p class="valor"><span id="hum">--</span><small>%</small></p>
+        <p class="rango" id="rango-hum"></p>
+      </article>
+      <article class="tarjeta">
+        <h2>Última lectura</h2>
+        <p class="valor fecha" id="fecha">--</p>
+        <p class="rango">Se actualiza cada 30 s</p>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-cabecera">
+        <h2>Historial</h2>
+        <form id="form-filtro" class="filtro">
+          <label>Desde <input type="datetime-local" id="desde"></label>
+          <label>Hasta <input type="datetime-local" id="hasta"></label>
+          <button type="submit">Filtrar</button>
+          <button type="button" id="btn-24h" class="secundario">Últimas 24 h</button>
+          <a id="btn-csv" class="boton secundario" href="/api/exportar.csv">Exportar CSV</a>
+        </form>
+      </div>
+      <div class="grafica"><canvas id="grafica"></canvas></div>
+      <table class="resumen">
+        <thead><tr><th></th><th>Mínimo</th><th>Máximo</th><th>Promedio</th><th>Lecturas</th></tr></thead>
+        <tbody>
+          <tr><th>Temperatura (°C)</th><td id="r-tmin">--</td><td id="r-tmax">--</td><td id="r-tprom">--</td><td id="r-n" rowspan="2">--</td></tr>
+          <tr><th>Humedad (%)</th><td id="r-hmin">--</td><td id="r-hmax">--</td><td id="r-hprom">--</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="columnas">
+      <div class="panel">
+        <h2>Configuración</h2>
+        <form id="form-config" class="config">
+          <label>Temp. mínima (°C) <input type="number" step="0.1" name="temp_min" required></label>
+          <label>Temp. máxima (°C) <input type="number" step="0.1" name="temp_max" required></label>
+          <label>Humedad mínima (%) <input type="number" step="0.1" min="0" max="100" name="hum_min" required></label>
+          <label>Humedad máxima (%) <input type="number" step="0.1" min="0" max="100" name="hum_max" required></label>
+          <label>Intervalo de muestreo (s) <input type="number" min="2" max="3600" name="intervalo_s" required></label>
+          <button type="submit">Guardar</button>
+          <p id="msg-config" class="mensaje" role="status"></p>
+        </form>
+      </div>
+      <div class="panel">
+        <h2>Alertas recientes</h2>
+        <ul id="lista-alertas" class="alertas"><li class="vacio">Sin alertas</li></ul>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
