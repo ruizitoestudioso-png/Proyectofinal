@@ -16,13 +16,13 @@ CAMPOS_CONFIG = ("temp_min", "temp_max", "hum_min", "hum_max", "intervalo_s")
 
 
 def ahora() -> str:
-    return datetime.now().isoformat(timespec="seconds")
+    return datetime.now().replace(microsecond=0).isoformat()
 
 
 @contextmanager
 def conectar():
     """Abre una conexión, hace commit al terminar y siempre la cierra."""
-    con = sqlite3.connect(DB_PATH, timeout=10)
+    con = sqlite3.connect(str(DB_PATH), timeout=10)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
     try:
@@ -46,7 +46,7 @@ def inicializar() -> None:
 
 
 # ---------------------------------------------------------------- lecturas
-def guardar_lectura(temperatura: float, humedad: float, fecha_hora: str | None = None) -> int:
+def guardar_lectura(temperatura: float, humedad: float, fecha_hora=None) -> int:
     """Inserta una lectura y devuelve su id."""
     with conectar() as con:
         cur = con.execute(
@@ -56,13 +56,13 @@ def guardar_lectura(temperatura: float, humedad: float, fecha_hora: str | None =
         return cur.lastrowid
 
 
-def ultima_lectura() -> dict | None:
+def ultima_lectura():
     with conectar() as con:
         fila = con.execute("SELECT * FROM lecturas ORDER BY fecha_hora DESC, id DESC LIMIT 1").fetchone()
     return dict(fila) if fila else None
 
 
-def lecturas_entre(desde: str, hasta: str) -> list[dict]:
+def lecturas_entre(desde: str, hasta: str) -> list:
     """Lecturas con desde <= fecha_hora <= hasta, ordenadas por fecha."""
     with conectar() as con:
         filas = con.execute(
@@ -103,28 +103,28 @@ def obtener_configuracion() -> dict:
 def actualizar_configuracion(**valores) -> dict:
     cambios = {k: v for k, v in valores.items() if k in CAMPOS_CONFIG}
     if cambios:
-        columnas = ", ".join(f"{k} = ?" for k in cambios)
+        columnas = ", ".join("{} = ?".format(k) for k in cambios)
         with conectar() as con:
-            con.execute(f"UPDATE configuracion SET {columnas} WHERE id = 1", tuple(cambios.values()))
+            con.execute("UPDATE configuracion SET {} WHERE id = 1".format(columnas), tuple(cambios.values()))
     return obtener_configuracion()
 
 
 # ----------------------------------------------------------------- alertas
-def verificar_umbrales(temperatura: float, humedad: float, conf: dict) -> list[dict]:
+def verificar_umbrales(temperatura: float, humedad: float, conf: dict) -> list:
     """Devuelve las alertas que produce una lectura (sin guardarlas)."""
     alertas = []
     if temperatura > conf["temp_max"]:
-        alertas.append({"tipo": "TEMP_ALTA", "mensaje": f"Temperatura alta: {temperatura:.1f} °C (máx {conf['temp_max']} °C)"})
+        alertas.append({"tipo": "TEMP_ALTA", "mensaje": "Temperatura alta: {:.1f} °C (máx {} °C)".format(temperatura, conf["temp_max"])})
     elif temperatura < conf["temp_min"]:
-        alertas.append({"tipo": "TEMP_BAJA", "mensaje": f"Temperatura baja: {temperatura:.1f} °C (mín {conf['temp_min']} °C)"})
+        alertas.append({"tipo": "TEMP_BAJA", "mensaje": "Temperatura baja: {:.1f} °C (mín {} °C)".format(temperatura, conf["temp_min"])})
     if humedad > conf["hum_max"]:
-        alertas.append({"tipo": "HUM_ALTA", "mensaje": f"Humedad alta: {humedad:.1f} % (máx {conf['hum_max']} %)"})
+        alertas.append({"tipo": "HUM_ALTA", "mensaje": "Humedad alta: {:.1f} % (máx {} %)".format(humedad, conf["hum_max"])})
     elif humedad < conf["hum_min"]:
-        alertas.append({"tipo": "HUM_BAJA", "mensaje": f"Humedad baja: {humedad:.1f} % (mín {conf['hum_min']} %)"})
+        alertas.append({"tipo": "HUM_BAJA", "mensaje": "Humedad baja: {:.1f} % (mín {} %)".format(humedad, conf["hum_min"])})
     return alertas
 
 
-def registrar_alertas(lectura_id: int, alertas: list[dict]) -> None:
+def registrar_alertas(lectura_id: int, alertas: list) -> None:
     if not alertas:
         return
     fecha = ahora()
@@ -135,7 +135,7 @@ def registrar_alertas(lectura_id: int, alertas: list[dict]) -> None:
         )
 
 
-def alertas_recientes(limite: int = 10) -> list[dict]:
+def alertas_recientes(limite: int = 10) -> list:
     with conectar() as con:
         filas = con.execute(
             "SELECT tipo, mensaje, fecha_hora FROM alertas ORDER BY fecha_hora DESC, id DESC LIMIT ?",
@@ -150,6 +150,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.init:
         inicializar()
-        print(f"Base de datos lista en {DB_PATH}")
+        print("Base de datos lista en {}".format(DB_PATH))
     else:
         parser.print_help()

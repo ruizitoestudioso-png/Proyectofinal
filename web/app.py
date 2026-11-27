@@ -15,11 +15,15 @@ from db import repositorio
 app = Flask(__name__)
 
 
-def _rango_fechas() -> tuple[str, str]:
+def _iso(momento):
+    return momento.replace(microsecond=0).isoformat()
+
+
+def _rango_fechas():
     """Lee ?desde=&hasta= (fecha o fecha-hora). Por defecto: últimas 24 horas."""
     ahora = datetime.now()
-    desde = request.args.get("desde") or (ahora - timedelta(hours=24)).isoformat(timespec="seconds")
-    hasta = request.args.get("hasta") or ahora.isoformat(timespec="seconds")
+    desde = request.args.get("desde") or _iso(ahora - timedelta(hours=24))
+    hasta = request.args.get("hasta") or _iso(ahora)
     if len(desde) == 10:          # solo fecha: desde el inicio del día
         desde += "T00:00:00"
     if len(hasta) == 10:          # solo fecha: hasta el final del día
@@ -29,12 +33,12 @@ def _rango_fechas() -> tuple[str, str]:
     return desde, hasta
 
 
-@app.get("/")
+@app.route("/")
 def inicio():
     return render_template("index.html")
 
 
-@app.get("/api/actual")
+@app.route("/api/actual")
 def api_actual():
     lectura = repositorio.ultima_lectura()
     conf = repositorio.obtener_configuracion()
@@ -42,7 +46,7 @@ def api_actual():
     return jsonify(lectura=lectura, alertas=alertas, configuracion=conf)
 
 
-@app.get("/api/historial")
+@app.route("/api/historial")
 def api_historial():
     desde, hasta = _rango_fechas()
     return jsonify(
@@ -53,7 +57,7 @@ def api_historial():
     )
 
 
-@app.get("/api/alertas")
+@app.route("/api/alertas")
 def api_alertas():
     limite = min(int(request.args.get("limite", 10)), 100)
     return jsonify(repositorio.alertas_recientes(limite))
@@ -88,7 +92,7 @@ def api_configuracion():
     return jsonify(repositorio.actualizar_configuracion(**valores))
 
 
-@app.get("/api/exportar.csv")
+@app.route("/api/exportar.csv")
 def api_exportar_csv():
     desde, hasta = _rango_fechas()
     buffer = io.StringIO()
@@ -96,11 +100,11 @@ def api_exportar_csv():
     escritor.writerow(["fecha_hora", "temperatura_c", "humedad_pct"])
     for fila in repositorio.lecturas_entre(desde, hasta):
         escritor.writerow([fila["fecha_hora"], fila["temperatura"], fila["humedad"]])
-    nombre = f"lecturas_{desde[:10]}_{hasta[:10]}.csv"
+    nombre = "lecturas_{}_{}.csv".format(desde[:10], hasta[:10])
     return Response(
         "﻿" + buffer.getvalue(),  # BOM para que Excel muestre bien las tildes
         mimetype="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f"attachment; filename={nombre}"},
+        headers={"Content-Disposition": "attachment; filename=" + nombre},
     )
 
 

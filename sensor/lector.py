@@ -40,9 +40,9 @@ class SensorGrovePi:
         self._puerto = puerto
         self._modulo = modulo
         log.info("GrovePi: módulo %s en el puerto D%d",
-                 self.NOMBRES_MODULO.get(modulo, f"tipo {modulo}"), puerto)
+                 self.NOMBRES_MODULO.get(modulo, "tipo {}".format(modulo)), puerto)
 
-    def leer(self) -> tuple[float, float]:
+    def leer(self):
         temperatura, humedad = self._grovepi.dht(self._puerto, self._modulo)
         # Cuando la lectura falla, la librería devuelve nan en vez de lanzar error
         if any(v is None or math.isnan(v) for v in (temperatura, humedad)):
@@ -62,7 +62,7 @@ class SensorDHT22:
 
         self._dispositivo = adafruit_dht.DHT22(getattr(board, pin), use_pulseio=False)
 
-    def leer(self) -> tuple[float | None, float | None]:
+    def leer(self):
         return self._dispositivo.temperature, self._dispositivo.humidity
 
     def cerrar(self) -> None:
@@ -75,7 +75,7 @@ class SensorSimulado:
     def __init__(self):
         self._t0 = time.time()
 
-    def leer(self) -> tuple[float, float]:
+    def leer(self):
         fase = (time.time() - self._t0) / 600 * 2 * math.pi  # un "día" cada 10 min
         temperatura = 24 + 5 * math.sin(fase) + random.uniform(-0.4, 0.4)
         humedad = 55 - 12 * math.sin(fase) + random.uniform(-1.5, 1.5)
@@ -111,7 +111,7 @@ def leer_validado(sensor, reintentos: int = config.REINTENTOS, espera_s: float =
     return None
 
 
-def procesar_lectura(sensor) -> dict | None:
+def procesar_lectura(sensor):
     """Lee, guarda en la BD y registra alertas. Devuelve la lectura guardada."""
     resultado = leer_validado(sensor)
     if resultado is None:
@@ -137,18 +137,18 @@ def crear_sensor():
         return SensorGrovePi()
     if config.SENSOR == "dht22":
         return SensorDHT22()
-    raise SystemExit(f"SENSOR='{config.SENSOR}' no es válido. Usa grovepi, dht22 o simulado.")
+    raise SystemExit("SENSOR='{}' no es válido. Usa grovepi, dht22 o simulado.".format(config.SENSOR))
 
 
 def configurar_logs() -> None:
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(message)s",
-        handlers=[logging.StreamHandler(), logging.FileHandler(config.LOG_PATH, encoding="utf-8")],
+        handlers=[logging.StreamHandler(), logging.FileHandler(str(config.LOG_PATH), encoding="utf-8")],
     )
 
 
-def actualizar_pantalla(pantalla, lectura: dict | None) -> None:
+def actualizar_pantalla(pantalla, lectura) -> None:
     """Muestra la lectura en la LCD. Un fallo de la pantalla nunca detiene el lector."""
     if pantalla is None:
         return

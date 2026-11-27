@@ -1,11 +1,15 @@
-Flask>=3.0
-# Bus I2C para la pantalla Grove LCD RGB (solo en la Raspberry)
-smbus2>=0.4; platform_machine == "aarch64" or platform_machine == "armv7l"
+Flask>=3.0; python_version >= "3.8"
+# Raspberry con sistema antiguo (Python 3.5, p. ej. la imagen de Dexter Industries)
+Flask>=1.1,<2.0; python_version < "3.8"
+MarkupSafe<2.0; python_version < "3.6"
+# Bus I2C para la pantalla Grove LCD RGB (solo en la Raspberry). En Python 3.5 se
+# usa el `smbus` que instala el script del GrovePi.
+smbus2>=0.4; python_version >= "3.6" and (platform_machine == "aarch64" or platform_machine == "armv7l")
 # GrovePi: la librería `grovepi` NO está aquí; se instala con el script oficial
 #   curl -kL dexterindustries.com/update_grovepi | bash
 # y el venv se crea con --system-site-packages (ver README).
 #
 # Librerías para el DHT22 cableado directo (SENSOR=dht22). Solo se instalan en
-# la Raspberry Pi (ARM). En un PC se usa el modo simulado (SIMULADO=1).
-adafruit-circuitpython-dht>=4.0; platform_machine == "aarch64" or platform_machine == "armv7l"
-adafruit-blinka>=8.0; platform_machine == "aarch64" or platform_machine == "armv7l"
+# la Raspberry Pi (ARM) con Python moderno. En un PC se usa el modo simulado (SIMULADO=1).
+adafruit-circuitpython-dht>=4.0; python_version >= "3.7" and (platform_machine == "aarch64" or platform_machine == "armv7l")
+adafruit-blinka>=8.0; python_version >= "3.7" and (platform_machine == "aarch64" or platform_machine == "armv7l")

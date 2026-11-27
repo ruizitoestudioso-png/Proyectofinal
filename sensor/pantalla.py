@@ -49,7 +49,7 @@ class PantallaLCD:
         self._bus = bus if bus is not None else _abrir_bus(numero_bus)
         self.version = self._detectar_version() if str(version) == "auto" else int(version)
         if self.version not in (4, 5):
-            raise ValueError(f"LCD_VERSION={version} no es válida; usa auto, 4 o 5")
+            raise ValueError("LCD_VERSION={} no es válida; usa auto, 4 o 5".format(version))
         self._iniciar_texto()
         self._iniciar_rgb()
         log.info("Pantalla LCD RGB v%d lista", self.version)
@@ -79,7 +79,7 @@ class PantallaLCD:
         time.sleep(0.002)  # el borrado tarda ~1.5 ms
 
     @staticmethod
-    def _a_bytes(texto: str) -> list[int]:
+    def _a_bytes(texto: str) -> list:
         datos = []
         for c in texto[:COLUMNAS].ljust(COLUMNAS):
             if c in CARACTERES:
@@ -136,11 +136,11 @@ class PantallaConsola:
 
     def mostrar(self, linea1: str = "", linea2: str = "") -> None:
         borde = "+" + "-" * COLUMNAS + "+"
-        print(f"{borde}\n|{linea1[:COLUMNAS]:<{COLUMNAS}}|\n|{linea2[:COLUMNAS]:<{COLUMNAS}}|\n{borde}", flush=True)
+        print("{0}\n|{1:<16}|\n|{2:<16}|\n{0}".format(borde, linea1[:COLUMNAS], linea2[:COLUMNAS]), flush=True)
 
     def color(self, r: int, g: int, b: int) -> None:
-        nombre = {VERDE: "verde", ROJO: "rojo", AMARILLO: "amarillo", BLANCO: "blanco"}.get((r, g, b), f"{r},{g},{b}")
-        print(f"[luz de fondo: {nombre}]", flush=True)
+        nombre = {VERDE: "verde", ROJO: "rojo", AMARILLO: "amarillo", BLANCO: "blanco"}.get((r, g, b), "{},{},{}".format(r, g, b))
+        print("[luz de fondo: {}]".format(nombre), flush=True)
 
     def cerrar(self) -> None:
         pass
@@ -150,17 +150,17 @@ class PantallaConsola:
 ABREVIATURAS = {"TEMP_ALTA": "T alta", "TEMP_BAJA": "T baja", "HUM_ALTA": "H alta", "HUM_BAJA": "H baja"}
 
 
-def textos_lectura(temperatura: float, humedad: float, alertas: list[dict], hora: str) -> tuple[str, str]:
+def textos_lectura(temperatura: float, humedad: float, alertas: list, hora: str) -> tuple:
     """Las dos líneas para una lectura. Ej.: ('T:23.0°C H:61%', '14:30  OK')."""
-    linea1 = f"T:{temperatura:.1f}°C H:{humedad:.0f}%"
+    linea1 = "T:{:.1f}°C H:{:.0f}%".format(temperatura, humedad)
     if alertas:
         linea2 = "! " + " ".join(ABREVIATURAS.get(a["tipo"], a["tipo"]) for a in alertas)
     else:
-        linea2 = f"{hora}  OK"
+        linea2 = hora + "  OK"
     return linea1, linea2
 
 
-def mostrar_lectura(pantalla, temperatura: float, humedad: float, alertas: list[dict]) -> None:
+def mostrar_lectura(pantalla, temperatura: float, humedad: float, alertas: list) -> None:
     pantalla.mostrar(*textos_lectura(temperatura, humedad, alertas, time.strftime("%H:%M")))
     pantalla.color(*(ROJO if alertas else VERDE))
 
@@ -191,7 +191,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         lcd.mostrar(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "")
     else:
-        lcd.mostrar("Grove LCD RGB", f"version v{lcd.version}")
+        lcd.mostrar("Grove LCD RGB", "version v{}".format(lcd.version))
     for c in (ROJO, VERDE, (0, 0, 255), BLANCO):  # prueba de la luz de fondo
         lcd.color(*c)
         time.sleep(0.7)
