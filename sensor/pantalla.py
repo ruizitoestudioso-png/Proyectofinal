@@ -23,6 +23,7 @@ DIR_RGB_V5 = 0x30
 
 COLUMNAS = 16
 FILAS = 2
+REINTENTOS_I2C = 5
 
 # Colores de la luz de fondo
 VERDE = (0, 160, 0)
@@ -64,19 +65,33 @@ class PantallaLCD:
             return 4
 
     # ------------------------------------------------------------------- texto
+    def _escribir(self, direccion: int, registro: int, valor: int) -> None:
+        """Escribe un byte por I2C. Si el chip está ocupado no responde
+        (error 121, Remote I/O), así que se reintenta con una pausa."""
+        for intento in range(REINTENTOS_I2C):
+            try:
+                self._bus.write_byte_data(direccion, registro, valor)
+                return
+            except OSError:
+                if intento == REINTENTOS_I2C - 1:
+                    raise
+                time.sleep(0.02 * (intento + 1))
+
     def _comando(self, cmd: int) -> None:
-        self._bus.write_byte_data(DIR_TEXTO, 0x80, cmd)
+        self._escribir(DIR_TEXTO, 0x80, cmd)
+        time.sleep(0.001)
 
     def _iniciar_texto(self) -> None:
         time.sleep(0.05)
         self._comando(0x28)  # 2 líneas, caracteres 5x8
+        time.sleep(0.005)
         self._comando(0x0C)  # pantalla encendida, sin cursor
         self._comando(0x06)  # escribir de izquierda a derecha
         self.limpiar()
 
     def limpiar(self) -> None:
         self._comando(0x01)
-        time.sleep(0.002)  # el borrado tarda ~1.5 ms
+        time.sleep(0.05)  # mientras borra, el chip no responde por I2C
 
     @staticmethod
     def _a_bytes(texto: str) -> list:
@@ -95,11 +110,11 @@ class PantallaLCD:
         for fila, texto in enumerate((linea1, linea2)):
             self._comando(0x80 | (0x40 * fila))  # cursor al inicio de la fila
             for byte in self._a_bytes(texto):
-                self._bus.write_byte_data(DIR_TEXTO, 0x40, byte)
+                self._escribir(DIR_TEXTO, 0x40, byte)
 
     # ---------------------------------------------------------- luz de fondo
     def _reg(self, direccion: int, registro: int, valor: int) -> None:
-        self._bus.write_byte_data(direccion, registro, valor)
+        self._escribir(direccion, registro, valor)
 
     def _iniciar_rgb(self) -> None:
         if self.version == 5:
