@@ -2,6 +2,7 @@
 
 Este proyecto es el proyecto final del curso. Una **Raspberry Pi** con un sensor **DHT22** mide la temperatura y la humedad cada cierto tiempo y guarda cada medición en una base de datos **SQLite**. Las lecturas se ven en un **dashboard web** con gráficas, filtros por fecha, alertas por umbral y exportación a CSV.
 
+- **Repositorio:** https://github.com/ruizitoestudioso-png/Proyectofinal
 - **Gestión:** Jira, proyecto `PROYEC`
 - **Documentación:** Confluence, espacio `PR` (Proyectofinal)
 
@@ -30,7 +31,7 @@ deploy/*.service       Servicios systemd para el arranque automático
 
 ```bash
 sudo apt update && sudo apt install -y python3-venv python3-pip libgpiod2 git
-git clone <URL-del-repositorio> ~/sensor-th
+git clone https://github.com/ruizitoestudioso-png/Proyectofinal.git ~/sensor-th
 cd ~/sensor-th
 python3 -m venv .venv
 source .venv/bin/activate
