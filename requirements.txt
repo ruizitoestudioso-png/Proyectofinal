@@ -1,0 +1,5 @@
+Flask>=3.0
+# Librerías del sensor: solo se instalan en la Raspberry Pi (ARM).
+# En un PC se usa el modo simulado (SIMULADO=1).
+adafruit-circuitpython-dht>=4.0; platform_machine == "aarch64" or platform_machine == "armv7l"
+adafruit-blinka>=8.0; platform_machine == "aarch64" or platform_machine == "armv7l"
