@@ -1,5 +1,6 @@
 # Servicio del lector del sensor — PROYEC-22
 # Ajusta User y las rutas si tu usuario no es "pi" o clonaste en otra carpeta.
+# Usa el python3 del sistema (donde está grovepi). Con venv: /home/pi/sensor-th/.venv/bin/python
 [Unit]
 Description=Lector del sensor DHT22 (temperatura y humedad)
 After=multi-user.target
@@ -8,7 +9,7 @@ After=multi-user.target
 Type=simple
 User=pi
 WorkingDirectory=/home/pi/sensor-th
-ExecStart=/home/pi/sensor-th/.venv/bin/python -m sensor.lector
+ExecStart=/usr/bin/python3 -m sensor.lector
 Restart=on-failure
 RestartSec=10
 Environment=PYTHONUNBUFFERED=1

@@ -1,5 +1,6 @@
 # Servicio de la aplicación web — PROYEC-22
 # Ajusta User y las rutas si tu usuario no es "pi" o clonaste en otra carpeta.
+# Usa el python3 del sistema (donde está grovepi). Con venv: /home/pi/sensor-th/.venv/bin/python
 [Unit]
 Description=Dashboard web del sensor de temperatura y humedad
 After=network-online.target sensor-lector.service
@@ -9,7 +10,7 @@ Wants=network-online.target
 Type=simple
 User=pi
 WorkingDirectory=/home/pi/sensor-th
-ExecStart=/home/pi/sensor-th/.venv/bin/python -m web.app
+ExecStart=/usr/bin/python3 -m web.app
 Restart=on-failure
 RestartSec=10
 Environment=PYTHONUNBUFFERED=1
