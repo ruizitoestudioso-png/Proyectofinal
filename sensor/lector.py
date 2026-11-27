@@ -183,7 +183,9 @@ def main() -> None:
         log.info("Lector detenido por el usuario")
     finally:
         sensor.cerrar()
-        if pantalla is not None:
+        # Con --una-vez la última lectura se queda en la LCD; al detener el
+        # lector continuo (Ctrl+C o systemctl stop) la pantalla se apaga
+        if pantalla is not None and not args.una_vez:
             try:
                 pantalla.cerrar()
             except Exception:
