@@ -4,7 +4,8 @@ Lee temperatura y humedad cada `intervalo_s` segundos (configurable desde el
 dashboard), valida la lectura, la guarda en la base de datos y registra alertas.
 
 Uso:
-    python -m sensor.lector              # Raspberry Pi con DHT22 en GPIO4
+    python -m sensor.lector              # Raspberry + GrovePi (módulo en D4 por defecto)
+    SENSOR=dht22 python -m sensor.lector # DHT22 cableado directo a GPIO4
     SIMULADO=1 python -m sensor.lector   # PC sin hardware
     python -m sensor.lector --una-vez    # una sola lectura (prueba rápida)
 """
@@ -20,8 +21,37 @@ from db import repositorio
 log = logging.getLogger("lector")
 
 
+class SensorGrovePi:
+    """Módulo Grove de temperatura y humedad conectado a un puerto digital del GrovePi.
+
+    El GrovePi lee el sensor con su propio microcontrolador y la Raspberry le pide
+    el dato por I2C (dirección 0x04) con la librería `grovepi` de Dexter Industries.
+    """
+
+    NOMBRES_MODULO = {0: "azul (DHT11)", 1: "blanco Pro (DHT22)"}
+
+    def __init__(self, puerto: int = config.GROVE_PUERTO, modulo: int = config.GROVE_MODULO):
+        import grovepi  # se instala con el script de Dexter Industries (ver README)
+
+        self._grovepi = grovepi
+        self._puerto = puerto
+        self._modulo = modulo
+        log.info("GrovePi: módulo %s en el puerto D%d",
+                 self.NOMBRES_MODULO.get(modulo, f"tipo {modulo}"), puerto)
+
+    def leer(self) -> tuple[float, float]:
+        temperatura, humedad = self._grovepi.dht(self._puerto, self._modulo)
+        # Cuando la lectura falla, la librería devuelve nan en vez de lanzar error
+        if any(v is None or math.isnan(v) for v in (temperatura, humedad)):
+            raise RuntimeError("el GrovePi devolvió una lectura vacía (nan)")
+        return float(temperatura), float(humedad)
+
+    def cerrar(self) -> None:
+        pass
+
+
 class SensorDHT22:
-    """Sensor real conectado a la Raspberry Pi."""
+    """DHT22 cableado directo a un GPIO de la Raspberry (sin GrovePi)."""
 
     def __init__(self, pin: str = config.GPIO_PIN):
         import adafruit_dht  # solo existe en la Raspberry
@@ -69,8 +99,9 @@ def leer_validado(sensor, reintentos: int = config.REINTENTOS, espera_s: float =
             if es_valida(temperatura, humedad):
                 return temperatura, humedad
             log.warning("Lectura fuera de rango (intento %d): T=%s H=%s", intento, temperatura, humedad)
-        except RuntimeError as error:
-            # El DHT22 falla con frecuencia; es normal y basta con reintentar
+        except (RuntimeError, OSError) as error:
+            # Los DHT fallan con frecuencia y el bus I2C del GrovePi a veces también;
+            # es normal y basta con reintentar
             log.warning("Fallo de lectura (intento %d): %s", intento, error)
         time.sleep(espera_s)  # el DHT22 necesita >= 2 s entre lecturas
     log.error("No se obtuvo una lectura válida tras %d intentos", reintentos)
@@ -96,10 +127,14 @@ def procesar_lectura(sensor) -> dict | None:
 
 
 def crear_sensor():
-    if config.SIMULADO:
+    if config.SENSOR == "simulado":
         log.info("Modo SIMULADO: no se usa hardware")
         return SensorSimulado()
-    return SensorDHT22()
+    if config.SENSOR == "grovepi":
+        return SensorGrovePi()
+    if config.SENSOR == "dht22":
+        return SensorDHT22()
+    raise SystemExit(f"SENSOR='{config.SENSOR}' no es válido. Usa grovepi, dht22 o simulado.")
 
 
 def configurar_logs() -> None:

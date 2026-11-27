@@ -12,6 +12,11 @@ ExecStart=/home/pi/sensor-th/.venv/bin/python -m sensor.lector
 Restart=on-failure
 RestartSec=10
 Environment=PYTHONUNBUFFERED=1
+# Sensor: grovepi (por defecto), dht22 o simulado
+Environment=SENSOR=grovepi
+# Puerto digital del GrovePi (D4 -> 4) y módulo: 0 = azul DHT11, 1 = blanco DHT22
+Environment=GROVE_PUERTO=4
+Environment=GROVE_MODULO=0
 
 [Install]
 WantedBy=multi-user.target
