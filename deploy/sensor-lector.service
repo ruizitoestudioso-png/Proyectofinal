@@ -1,0 +1,17 @@
+# Servicio del lector del sensor — PROYEC-22
+# Ajusta User y las rutas si tu usuario no es "pi" o clonaste en otra carpeta.
+[Unit]
+Description=Lector del sensor DHT22 (temperatura y humedad)
+After=multi-user.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/sensor-th
+ExecStart=/home/pi/sensor-th/.venv/bin/python -m sensor.lector
+Restart=on-failure
+RestartSec=10
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target
