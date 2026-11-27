@@ -17,6 +17,10 @@ Environment=SENSOR=grovepi
 # Puerto digital del GrovePi (D4 -> 4) y módulo: 0 = azul DHT11, 1 = blanco DHT22
 Environment=GROVE_PUERTO=4
 Environment=GROVE_MODULO=0
+# Pantalla Grove LCD RGB en un puerto I2C: LCD=1 activa, LCD=0 sin pantalla
+Environment=LCD=1
+# Versión de la LCD: 4 (v4.0 o anterior), 5 (v5.0) o auto (detecta sola)
+Environment=LCD_VERSION=4
 
 [Install]
 WantedBy=multi-user.target

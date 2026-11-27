@@ -1,10 +1,12 @@
-"""Lector del sensor DHT22 — PROYEC-7 / PROYEC-8 / PROYEC-9 / PROYEC-30.
+"""Lector del sensor de temperatura y humedad — PROYEC-7 / PROYEC-8 / PROYEC-9 / PROYEC-30.
 
 Lee temperatura y humedad cada `intervalo_s` segundos (configurable desde el
-dashboard), valida la lectura, la guarda en la base de datos y registra alertas.
+dashboard), valida la lectura, la guarda en la base de datos, registra alertas
+y, si hay pantalla LCD (LCD=1), la muestra en ella.
 
 Uso:
     python -m sensor.lector              # Raspberry + GrovePi (módulo en D4 por defecto)
+    LCD=1 python -m sensor.lector        # además muestra la lectura en la Grove LCD RGB
     SENSOR=dht22 python -m sensor.lector # DHT22 cableado directo a GPIO4
     SIMULADO=1 python -m sensor.lector   # PC sin hardware
     python -m sensor.lector --una-vez    # una sola lectura (prueba rápida)
@@ -17,6 +19,7 @@ import time
 
 import config
 from db import repositorio
+from sensor import pantalla as lcd
 
 log = logging.getLogger("lector")
 
@@ -145,18 +148,32 @@ def configurar_logs() -> None:
     )
 
 
+def actualizar_pantalla(pantalla, lectura: dict | None) -> None:
+    """Muestra la lectura en la LCD. Un fallo de la pantalla nunca detiene el lector."""
+    if pantalla is None:
+        return
+    try:
+        if lectura is None:
+            lcd.mostrar_sin_lectura(pantalla)
+        else:
+            lcd.mostrar_lectura(pantalla, lectura["temperatura"], lectura["humedad"], lectura["alertas"])
+    except Exception as error:
+        log.warning("No se pudo actualizar la pantalla LCD: %s", error)
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Lector del sensor DHT22")
+    parser = argparse.ArgumentParser(description="Lector del sensor de temperatura y humedad")
     parser.add_argument("--una-vez", action="store_true", help="hacer una sola lectura y salir")
     args = parser.parse_args()
 
     configurar_logs()
     repositorio.inicializar()
     sensor = crear_sensor()
+    pantalla = lcd.crear_pantalla()
     log.info("Lector iniciado. Base de datos: %s", config.DB_PATH)
     try:
         while True:
-            procesar_lectura(sensor)
+            actualizar_pantalla(pantalla, procesar_lectura(sensor))
             if args.una_vez:
                 break
             # Se relee en cada ciclo para aplicar cambios del dashboard sin reiniciar
@@ -166,6 +183,11 @@ def main() -> None:
         log.info("Lector detenido por el usuario")
     finally:
         sensor.cerrar()
+        if pantalla is not None:
+            try:
+                pantalla.cerrar()
+            except Exception:
+                pass
 
 
 if __name__ == "__main__":

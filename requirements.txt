@@ -1,4 +1,6 @@
 Flask>=3.0
+# Bus I2C para la pantalla Grove LCD RGB (solo en la Raspberry)
+smbus2>=0.4; platform_machine == "aarch64" or platform_machine == "armv7l"
 # GrovePi: la librería `grovepi` NO está aquí; se instala con el script oficial
 #   curl -kL dexterindustries.com/update_grovepi | bash
 # y el venv se crea con --system-site-packages (ver README).

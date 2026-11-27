@@ -29,6 +29,12 @@ GPIO_PIN = os.environ.get("GPIO_PIN", "D4")
 
 REINTENTOS = int(os.environ.get("REINTENTOS", "3"))
 
+# Pantalla Grove LCD RGB Backlight (puerto I2C del GrovePi)
+#   0 = sin pantalla, 1 = LCD real, consola = imita la LCD en la terminal (pruebas)
+LCD = os.environ.get("LCD", "0").lower()
+#   auto = detecta v4/v5 sola; 4 = v4.0 o anterior; 5 = v5.0
+LCD_VERSION = os.environ.get("LCD_VERSION", "auto").lower()
+
 # Rangos físicos válidos (lecturas fuera de rango se descartan).
 # Son los del DHT22; el DHT11 mide 0–50 °C y 20–90 %, que caben dentro.
 TEMP_MIN_VALIDA, TEMP_MAX_VALIDA = -40.0, 80.0
