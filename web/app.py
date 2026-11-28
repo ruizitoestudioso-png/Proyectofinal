@@ -1,7 +1,7 @@
 """Aplicación web (dashboard + API REST) — PROYEC-13 a PROYEC-18 / PROYEC-31 a PROYEC-33.
 
 Uso:
-    python -m web.app       # http://<IP-de-la-raspberry>:5000
+    python3 -m web.app       # http://<IP-de-la-raspberry>:5000
 """
 import csv
 import io

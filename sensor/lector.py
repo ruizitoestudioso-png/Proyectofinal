@@ -5,11 +5,11 @@ dashboard), valida la lectura, la guarda en la base de datos, registra alertas
 y, si hay pantalla LCD (LCD=1), la muestra en ella.
 
 Uso:
-    python -m sensor.lector              # Raspberry + GrovePi (módulo en D4 por defecto)
-    LCD=1 python -m sensor.lector        # además muestra la lectura en la Grove LCD RGB
-    SENSOR=dht22 python -m sensor.lector # DHT22 cableado directo a GPIO4
-    SIMULADO=1 python -m sensor.lector   # PC sin hardware
-    python -m sensor.lector --una-vez    # una sola lectura (prueba rápida)
+    python3 -m sensor.lector              # Raspberry + GrovePi (módulo en D4 por defecto)
+    LCD=1 python3 -m sensor.lector        # además muestra la lectura en la Grove LCD RGB
+    SENSOR=dht22 python3 -m sensor.lector # DHT22 cableado directo a GPIO4
+    SIMULADO=1 python3 -m sensor.lector   # PC sin hardware
+    python3 -m sensor.lector --una-vez    # una sola lectura (prueba rápida)
 """
 import argparse
 import logging
@@ -106,7 +106,7 @@ def leer_validado(sensor, reintentos: int = config.REINTENTOS, espera_s: float =
             # Los DHT fallan con frecuencia y el bus I2C del GrovePi a veces también;
             # es normal y basta con reintentar
             log.warning("Fallo de lectura (intento %d): %s", intento, error)
-        time.sleep(espera_s)  # el DHT22 necesita >= 2 s entre lecturas
+        time.sleep(espera_s)  # los DHT necesitan >= 2 s entre lecturas
     log.error("No se obtuvo una lectura válida tras %d intentos", reintentos)
     return None
 

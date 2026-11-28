@@ -1,7 +1,7 @@
 """Acceso a la base de datos SQLite — PROYEC-11 / PROYEC-12 / PROYEC-29.
 
 Uso desde consola:
-    python -m db.repositorio --init      # crea las tablas
+    python3 -m db.repositorio --init      # crea las tablas
 """
 import argparse
 import sqlite3

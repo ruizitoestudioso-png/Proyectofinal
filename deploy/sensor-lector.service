@@ -2,7 +2,7 @@
 # Ajusta User y las rutas si tu usuario no es "pi" o clonaste en otra carpeta.
 # Usa el python3 del sistema (donde está grovepi). Con venv: /home/pi/sensor-th/.venv/bin/python
 [Unit]
-Description=Lector del sensor DHT22 (temperatura y humedad)
+Description=Lector del módulo Grove de temperatura y humedad (DHT11) + LCD
 After=multi-user.target
 
 [Service]

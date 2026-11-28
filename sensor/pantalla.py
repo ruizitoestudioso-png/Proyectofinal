@@ -7,7 +7,7 @@ El módulo tiene dos chips en el bus I2C:
 La versión se detecta sola (LCD_VERSION=auto) o se fuerza con LCD_VERSION=4 / 5.
 
 Uso desde consola (prueba rápida):
-    python -m sensor.pantalla "Hola" "Mundo"
+    python3 -m sensor.pantalla "Hola" "Mundo"
 """
 import logging
 import sys

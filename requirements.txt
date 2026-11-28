@@ -7,7 +7,7 @@ MarkupSafe<2.0; python_version < "3.6"
 smbus2>=0.4; python_version >= "3.6" and (platform_machine == "aarch64" or platform_machine == "armv7l")
 # GrovePi: la librería `grovepi` NO está aquí; se instala con el script oficial
 #   curl -kL dexterindustries.com/update_grovepi | bash
-# y el venv se crea con --system-site-packages (ver README).
+# (la imagen de Dexter Industries ya la trae). Ver README.
 #
 # Librerías para el DHT22 cableado directo (SENSOR=dht22). Solo se instalan en
 # la Raspberry Pi (ARM) con Python moderno. En un PC se usa el modo simulado (SIMULADO=1).
