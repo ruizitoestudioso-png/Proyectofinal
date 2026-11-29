@@ -5,14 +5,30 @@ Uso:
 """
 import csv
 import io
+import os
 from datetime import datetime, timedelta
 
-from flask import Flask, Response, jsonify, render_template, request
+from flask import Flask, Response, jsonify, render_template, request, url_for
 
 import config
 from db import repositorio
 
 app = Flask(__name__)
+# Flask 1.1 le dice al navegador que guarde los archivos estáticos 12 horas; así,
+# tras un `git pull`, el navegador seguía usando el app.js viejo. Con 0 siempre
+# pide la versión actual.
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
+
+
+@app.context_processor
+def _version_estaticos():
+    """`estatico('app.js')` devuelve la URL con ?v=<fecha de modificación>, así un
+    navegador que guardó una versión vieja descarga la nueva en cuanto cambia."""
+    def estatico(nombre):
+        ruta = os.path.join(app.static_folder, nombre)
+        version = int(os.path.getmtime(ruta)) if os.path.exists(ruta) else 0
+        return url_for("static", filename=nombre, v=version)
+    return {"estatico": estatico}
 
 
 def _iso(momento):

@@ -149,15 +149,22 @@ async function cargarConfig() {
 
 async function guardarConfig(ev) {
   ev.preventDefault();
-  const datos = Object.fromEntries(new FormData(ev.target));
+  // Se arma a mano (sin Object.fromEntries) para que funcione también en el
+  // Chromium antiguo de la Raspberry
+  const datos = {};
+  for (const campo of ["temp_min", "temp_max", "hum_min", "hum_max", "intervalo_s"]) {
+    datos[campo] = ev.target.elements[campo].value;
+  }
   const msg = $("msg-config");
+  msg.textContent = "Guardando…";
+  msg.className = "mensaje";
   try {
     await obtenerJSON("/api/configuracion", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(datos),
     });
-    msg.textContent = "Configuración guardada";
+    msg.textContent = "Configuración guardada. La pantalla LCD la aplica en unos segundos.";
     msg.className = "mensaje ok";
     cargarActual();
     cargarHistorial(); // redibuja las líneas de límite con los nuevos umbrales

@@ -161,6 +161,31 @@ def actualizar_pantalla(pantalla, lectura) -> None:
         log.warning("No se pudo actualizar la pantalla LCD: %s", error)
 
 
+def esperar_siguiente_lectura(pantalla, lectura, paso_s=2):
+    """Espera `intervalo_s` segundos. Mientras tanto revisa cada `paso_s` si en
+    el dashboard cambiaron los umbrales o el intervalo:
+      - umbrales nuevos: la LCD se vuelve a pintar enseguida con la última lectura
+        (verde o rojo según los nuevos límites), sin esperar a la siguiente lectura;
+      - intervalo nuevo: se aplica sin reiniciar el lector.
+    """
+    conf = repositorio.obtener_configuracion()
+    inicio = time.time()
+    while time.time() - inicio < max(2, int(conf["intervalo_s"])):
+        time.sleep(paso_s)
+        try:
+            nueva = repositorio.obtener_configuracion()
+        except Exception:  # BD ocupada un instante: se revisa en el siguiente paso
+            continue
+        if nueva == conf:
+            continue
+        log.info("Configuración cambiada desde el dashboard: %s", nueva)
+        if lectura is not None:
+            alertas = repositorio.verificar_umbrales(lectura["temperatura"], lectura["humedad"], nueva)
+            lectura = dict(lectura, alertas=alertas)
+            actualizar_pantalla(pantalla, lectura)
+        conf = nueva
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Lector del sensor de temperatura y humedad")
     parser.add_argument("--una-vez", action="store_true", help="hacer una sola lectura y salir")
@@ -173,12 +198,11 @@ def main() -> None:
     log.info("Lector iniciado. Base de datos: %s", config.DB_PATH)
     try:
         while True:
-            actualizar_pantalla(pantalla, procesar_lectura(sensor))
+            lectura = procesar_lectura(sensor)
+            actualizar_pantalla(pantalla, lectura)
             if args.una_vez:
                 break
-            # Se relee en cada ciclo para aplicar cambios del dashboard sin reiniciar
-            intervalo = max(2, int(repositorio.obtener_configuracion()["intervalo_s"]))
-            time.sleep(intervalo)
+            esperar_siguiente_lectura(pantalla, lectura)
     except KeyboardInterrupt:
         log.info("Lector detenido por el usuario")
     finally:
