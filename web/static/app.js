@@ -61,37 +61,83 @@ async function cargarHistorial() {
   $("r-hprom").textContent = fmt(r.hum_prom);
   $("r-n").textContent = r.cantidad;
 
-  const etiquetas = lecturas.map((l) => fmtFecha(l.fecha_hora));
+  const c = await obtenerJSON("/api/configuracion");
   const temps = lecturas.map((l) => l.temperatura);
   const hums = lecturas.map((l) => l.humedad);
+  const fechas = lecturas.map((l) => l.fecha_hora);
+  // Abajo solo la hora; si el rango abarca más de un día, también el día
+  const variosDias = fechas.length > 1 && fechas[0].slice(0, 10) !== fechas[fechas.length - 1].slice(0, 10);
+  const etiquetas = fechas.map((iso) => fmtEje(iso, variosDias));
+  const limite = (valor) => lecturas.map(() => valor);
+  const escala = escalaTemperatura(temps, c);
 
   if (grafica) {
+    grafica.$fechas = fechas;
     grafica.data.labels = etiquetas;
     grafica.data.datasets[0].data = temps;
     grafica.data.datasets[1].data = hums;
+    grafica.data.datasets[2].data = limite(c.temp_min);
+    grafica.data.datasets[3].data = limite(c.temp_max);
+    Object.assign(grafica.options.scales.yTemp, escala);
     grafica.update("none");
     return;
   }
+  // Líneas punteadas con los límites de temperatura configurados
+  const lineaLimite = (texto, datos) => ({
+    label: texto, data: datos, borderColor: "rgba(217,72,15,0.45)", borderDash: [6, 4],
+    borderWidth: 1, pointRadius: 0, yAxisID: "yTemp", esLimite: true,
+  });
   grafica = new Chart($("grafica"), {
     type: "line",
     data: {
       labels: etiquetas,
       datasets: [
-        { label: "Temperatura (°C)", data: temps, borderColor: "#d9480f", backgroundColor: "#d9480f", yAxisID: "yTemp", pointRadius: 0, borderWidth: 2, tension: 0.25 },
-        { label: "Humedad (%)", data: hums, borderColor: "#1971c2", backgroundColor: "#1971c2", yAxisID: "yHum", pointRadius: 0, borderWidth: 2, tension: 0.25 },
+        // tension 0: líneas rectas entre lecturas (una curva suavizada inventa picos que el sensor no midió)
+        { label: "Temperatura (°C)", data: temps, borderColor: "#d9480f", backgroundColor: "#d9480f", yAxisID: "yTemp", pointRadius: 0, borderWidth: 2, tension: 0 },
+        { label: "Humedad (%)", data: hums, borderColor: "#1971c2", backgroundColor: "#1971c2", yAxisID: "yHum", pointRadius: 0, borderWidth: 2, tension: 0 },
+        lineaLimite("Temp. mínima permitida", limite(c.temp_min)),
+        lineaLimite("Temp. máxima permitida", limite(c.temp_max)),
       ],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      animation: false,
       interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { labels: { filter: (item, datos) => !datos.datasets[item.datasetIndex].esLimite } },
+        tooltip: {
+          filter: (item) => !item.dataset.esLimite,
+          callbacks: {
+            title: (items) => (items.length ? fmtFecha(grafica.$fechas[items[0].dataIndex]) : ""),
+            label: (item) => `${item.dataset.label}: ${Number(item.raw).toFixed(1)}`,
+          },
+        },
+      },
       scales: {
-        x: { ticks: { maxTicksLimit: 8, autoSkip: true } },
-        yTemp: { position: "left", title: { display: true, text: "°C" } },
-        yHum: { position: "right", min: 0, max: 100, title: { display: true, text: "%" }, grid: { drawOnChartArea: false } },
+        x: { ticks: { maxTicksLimit: 8, autoSkip: true, maxRotation: 0 } },
+        yTemp: Object.assign({ position: "left", title: { display: true, text: "Temperatura (°C)" }, ticks: { stepSize: 5 } }, escala),
+        yHum: { position: "right", min: 0, max: 100, title: { display: true, text: "Humedad (%)" }, ticks: { stepSize: 10 }, grid: { drawOnChartArea: false } },
       },
     },
   });
+  grafica.$fechas = fechas;
+}
+
+// El eje de temperatura siempre muestra los límites configurados y un margen,
+// para que una variación de 1 °C (la resolución del DHT11) no parezca un salto enorme
+function escalaTemperatura(temps, c) {
+  const valores = temps.concat([c.temp_min, c.temp_max]);
+  return {
+    min: Math.floor((Math.min.apply(null, valores) - 5) / 5) * 5,
+    max: Math.ceil((Math.max.apply(null, valores) + 5) / 5) * 5,
+  };
+}
+
+function fmtEje(iso, conDia) {
+  const d = new Date(iso);
+  const hora = d.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit", hour12: false });
+  return conDia ? d.toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit" }) + " " + hora : hora;
 }
 
 // ------------------------------------------------------------ configuración
@@ -114,6 +160,7 @@ async function guardarConfig(ev) {
     msg.textContent = "Configuración guardada";
     msg.className = "mensaje ok";
     cargarActual();
+    cargarHistorial(); // redibuja las líneas de límite con los nuevos umbrales
   } catch (e) {
     msg.textContent = e.message;
     msg.className = "mensaje error";
