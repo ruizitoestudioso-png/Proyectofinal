@@ -35,6 +35,12 @@ LCD = os.environ.get("LCD", "0").lower()
 #   auto = detecta v4/v5 sola; 4 = v4.0 o anterior; 5 = v5.0
 LCD_VERSION = os.environ.get("LCD_VERSION", "auto").lower()
 
+# Grove Buzzer en un puerto digital del GrovePi: suena cuando empieza una alerta
+#   0 = sin buzzer, 1 = buzzer real, consola = escribe "bip" en la terminal (pruebas)
+BUZZER = os.environ.get("BUZZER", "0").lower()
+#   puerto digital (D3 -> 3, D8 -> 8). No uses el mismo del sensor (D4)
+BUZZER_PUERTO = int(os.environ.get("BUZZER_PUERTO", "3"))
+
 # Rangos físicos válidos (lecturas fuera de rango se descartan).
 # Son los del DHT22; el DHT11 mide 0–50 °C y 20–90 %, que caben dentro.
 TEMP_MIN_VALIDA, TEMP_MAX_VALIDA = -40.0, 80.0

@@ -1,6 +1,6 @@
 # Sensor de temperatura y humedad con base de datos
 
-Este es el proyecto final del curso. Una **Raspberry Pi** con un **GrovePi** y el módulo **Grove de temperatura y humedad azul (DHT11)** mide la temperatura y la humedad cada cierto tiempo y guarda cada medición en una base de datos **SQLite**. Las lecturas se ven en una **pantalla Grove LCD RGB Backlight v4.0** y en un **dashboard web** con gráficas, filtros por fecha, alertas por umbral y exportación a CSV. Al encender la Raspberry todo arranca solo.
+Este es el proyecto final del curso. Una **Raspberry Pi** con un **GrovePi** y el módulo **Grove de temperatura y humedad azul (DHT11)** mide la temperatura y la humedad cada cierto tiempo y guarda cada medición en una base de datos **SQLite**. Las lecturas se ven en una **pantalla Grove LCD RGB Backlight v4.0** (un **Grove Buzzer** pita cuando hay alerta) y en un **dashboard web** con gráficas, filtros por fecha, alertas por umbral y exportación a CSV. Al encender la Raspberry todo arranca solo.
 
 - **Repositorio:** https://github.com/ruizitoestudioso-png/Proyectofinal
 - **Gestión:** Jira, proyecto `PROYEC`
@@ -10,16 +10,16 @@ Este es el proyecto final del curso. Una **Raspberry Pi** con un **GrovePi** y e
 
 ```
 Módulo DHT11 ──(D4)──▶ GrovePi ──I2C──▶ Raspberry Pi ──▶ sensor/lector.py ──▶ SQLite (datos.db)
-                                            │                  │                     │
-Grove LCD RGB ◀──────────(I2C)──────────────┘◀─────────────────┘                     ▼
-                                                                         web/app.py (Flask :5000)
+                                                               │                     │
+Grove LCD RGB ◀──────────(I2C)─────────────────────────────────┤                     ▼
+Grove Buzzer  ◀──────────(D3)──────────────────────────────────┘         web/app.py (Flask :5000)
                                                                                      │
                                                                   Navegador (PC / celular) ◀┘
 ```
 
 1. **El lector** (`sensor/lector.py`) le pide la lectura al GrovePi cada `intervalo_s` segundos (30 por defecto, configurable entre 2 y 3600). Si la lectura falla o sale de rango, reintenta.
 2. Cada lectura válida se **guarda en SQLite** y se compara con los umbrales. Si los supera, se registra una **alerta**.
-3. La **LCD** muestra la lectura con luz verde (todo bien), roja (alerta) o amarilla (el sensor no responde).
+3. La **LCD** muestra la lectura con luz verde (todo bien), roja (alerta) o amarilla (el sensor no responde). Cuando **empieza** una alerta, el **buzzer** pita 3 veces.
 4. **La web** (`web/app.py`) lee la misma base de datos y el dashboard se actualiza solo cada 30 s.
 
 **El servidor es la propia Raspberry Pi.** El lector, la base de datos y la web corren en ella. Para verla desde fuera de la red local se usa un túnel (ver [Acceso desde internet](#acceso-desde-internet)).
@@ -30,6 +30,7 @@ Grove LCD RGB ◀──────────(I2C)─────────�
 config.py              Configuración (variables de entorno)
 sensor/lector.py       Lee el sensor (GrovePi, DHT22 directo o simulado), valida, guarda y genera alertas
 sensor/pantalla.py     Pantalla Grove LCD RGB Backlight v4.0 / v5.0 (I2C)
+sensor/buzzer.py       Grove Buzzer: pita cuando empieza una alerta
 db/schema.sql          Tablas: lecturas, configuracion, alertas
 db/repositorio.py      Acceso a la base de datos
 web/app.py             API REST + dashboard (Flask)
@@ -43,6 +44,7 @@ deploy/*.service       Servicios systemd para el arranque automático
 1. Con la Raspberry **apagada**, monta el GrovePi encima de los pines GPIO.
 2. Conecta el módulo de temperatura y humedad al puerto digital **D4**.
 3. Conecta la **Grove LCD RGB Backlight** a cualquiera de los puertos **I2C** del GrovePi.
+4. Conecta el **Grove Buzzer** al puerto digital **D3**. Para usar otro puerto (por ejemplo **D8**), cambia `BUZZER_PUERTO=8`.
 
 | Módulo | Sensor | Rango | `GROVE_MODULO` |
 |---|---|---|---|
@@ -50,6 +52,12 @@ deploy/*.service       Servicios systemd para el arranque automático
 | Blanco "Pro" | DHT22 / AM2302 | −40–80 °C, 0–100 % | `1` |
 
 Si usas otro puerto digital (D2 a D8), cambia `GROVE_PUERTO`; por ejemplo, para D7 es `GROVE_PUERTO=7`.
+
+### Buzzer
+
+Pita **3 veces** cuando aparece una alerta nueva: al superar un umbral, al sumarse otra alerta (por ejemplo, humedad además de temperatura) o al volver a salirse del rango tras haberse normalizado. No suena sin parar mientras la alerta sigue. Si en el dashboard se bajan los umbrales y la última lectura queda fuera de rango, también pita, sin esperar a la siguiente lectura.
+
+Prueba rápida: `python3 -m sensor.buzzer` (con `BUZZER_PUERTO=8 python3 -m sensor.buzzer` si está en D8).
 
 ### Pantalla LCD
 
@@ -127,7 +135,7 @@ systemctl status sensor-lector sensor-web       # ambos deben decir active (runn
 | Aplicar cambios tras un `git pull` | `sudo systemctl restart sensor-lector sensor-web` |
 | Apagarlos | `sudo systemctl stop sensor-lector sensor-web` |
 
-Los servicios asumen el usuario `pi` y la carpeta `/home/pi/sensor-th`. Para otro módulo, puerto o LCD, edita las líneas `Environment=` de `deploy/sensor-lector.service`.
+Los servicios asumen el usuario `pi` y la carpeta `/home/pi/sensor-th`. Para otro módulo, puerto, LCD o buzzer, edita las líneas `Environment=` de `deploy/sensor-lector.service`.
 
 ### Cambiar el intervalo de lectura
 
@@ -178,7 +186,7 @@ Windows (PowerShell):
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-$env:SIMULADO="1"; $env:LCD="consola"; python -m sensor.lector   # terminal 1 (la LCD se dibuja en la consola)
+$env:SIMULADO="1"; $env:LCD="consola"; $env:BUZZER="consola"; python -m sensor.lector   # terminal 1 (LCD y buzzer en la consola)
 python -m web.app                                                # terminal 2 → http://localhost:5000
 ```
 
@@ -194,10 +202,12 @@ En Linux o macOS, el lector se lanza con `SIMULADO=1 LCD=consola python3 -m sens
 | `GROVE_MODULO` | `0` | `0` = azul (DHT11), `1` = blanco (DHT22) |
 | `LCD` | `0` | `1` = pantalla real, `0` = sin pantalla, `consola` = la dibuja en la terminal |
 | `LCD_VERSION` | `auto` | `4`, `5` o `auto` |
+| `BUZZER` | `0` | `1` = buzzer real, `0` = sin buzzer, `consola` = escribe "bip" en la terminal |
+| `BUZZER_PUERTO` | `3` | Puerto digital del buzzer (D3 → `3`, D8 → `8`) |
 | `DB_PATH` | `datos.db` | Archivo de la base de datos |
 | `WEB_PORT` | `5000` | Puerto del dashboard |
 
-El servicio `sensor-lector` ya trae `LCD=1` y `LCD_VERSION=4`.
+El servicio `sensor-lector` ya trae `LCD=1`, `LCD_VERSION=4`, `BUZZER=1` y `BUZZER_PUERTO=3`.
 
 ## Base de datos
 

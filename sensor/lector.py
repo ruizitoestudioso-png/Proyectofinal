@@ -1,12 +1,14 @@
-"""Lector del sensor de temperatura y humedad — PROYEC-7 / PROYEC-8 / PROYEC-9 / PROYEC-30.
+"""Lector del sensor de temperatura y humedad — PROYEC-7 / PROYEC-8 / PROYEC-9 / PROYEC-30 / PROYEC-17.
 
 Lee temperatura y humedad cada `intervalo_s` segundos (configurable desde el
 dashboard), valida la lectura, la guarda en la base de datos, registra alertas
-y, si hay pantalla LCD (LCD=1), la muestra en ella.
+y, si hay pantalla LCD (LCD=1), la muestra en ella. Con BUZZER=1, el Grove
+Buzzer pita cuando empieza una alerta.
 
 Uso:
     python3 -m sensor.lector              # Raspberry + GrovePi (módulo en D4 por defecto)
     LCD=1 python3 -m sensor.lector        # además muestra la lectura en la Grove LCD RGB
+    BUZZER=1 python3 -m sensor.lector     # además pita con el Grove Buzzer (D3) al haber alerta
     SENSOR=dht22 python3 -m sensor.lector # DHT22 cableado directo a GPIO4
     SIMULADO=1 python3 -m sensor.lector   # PC sin hardware
     python3 -m sensor.lector --una-vez    # una sola lectura (prueba rápida)
@@ -19,6 +21,7 @@ import time
 
 import config
 from db import repositorio
+from sensor import buzzer as bz
 from sensor import pantalla as lcd
 
 log = logging.getLogger("lector")
@@ -161,12 +164,13 @@ def actualizar_pantalla(pantalla, lectura) -> None:
         log.warning("No se pudo actualizar la pantalla LCD: %s", error)
 
 
-def esperar_siguiente_lectura(pantalla, lectura, paso_s=2):
+def esperar_siguiente_lectura(pantalla, lectura, aviso=None, paso_s=2):
     """Espera `intervalo_s` segundos. Mientras tanto revisa cada `paso_s` si en
     el dashboard cambiaron los umbrales o el intervalo:
       - umbrales nuevos: la LCD se vuelve a pintar enseguida con la última lectura
         (verde o rojo según los nuevos límites), sin esperar a la siguiente lectura;
       - intervalo nuevo: se aplica sin reiniciar el lector.
+    Si con los nuevos umbrales aparece una alerta, también suena el buzzer.
     """
     conf = repositorio.obtener_configuracion()
     inicio = time.time()
@@ -183,6 +187,8 @@ def esperar_siguiente_lectura(pantalla, lectura, paso_s=2):
             alertas = repositorio.verificar_umbrales(lectura["temperatura"], lectura["humedad"], nueva)
             lectura = dict(lectura, alertas=alertas)
             actualizar_pantalla(pantalla, lectura)
+            if aviso is not None:
+                aviso.revisar(alertas)
         conf = nueva
 
 
@@ -195,18 +201,21 @@ def main() -> None:
     repositorio.inicializar()
     sensor = crear_sensor()
     pantalla = lcd.crear_pantalla()
+    aviso = bz.AvisoSonoro(bz.crear_buzzer())
     log.info("Lector iniciado. Base de datos: %s", config.DB_PATH)
     try:
         while True:
             lectura = procesar_lectura(sensor)
             actualizar_pantalla(pantalla, lectura)
+            aviso.revisar(lectura["alertas"] if lectura else None)
             if args.una_vez:
                 break
-            esperar_siguiente_lectura(pantalla, lectura)
+            esperar_siguiente_lectura(pantalla, lectura, aviso)
     except KeyboardInterrupt:
         log.info("Lector detenido por el usuario")
     finally:
         sensor.cerrar()
+        aviso.cerrar()
         # Con --una-vez la última lectura se queda en la LCD; al detener el
         # lector continuo (Ctrl+C o systemctl stop) la pantalla se apaga
         if pantalla is not None and not args.una_vez:

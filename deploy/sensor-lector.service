@@ -2,7 +2,7 @@
 # Ajusta User y las rutas si tu usuario no es "pi" o clonaste en otra carpeta.
 # Usa el python3 del sistema (donde está grovepi). Con venv: /home/pi/sensor-th/.venv/bin/python
 [Unit]
-Description=Lector del módulo Grove de temperatura y humedad (DHT11) + LCD
+Description=Lector del módulo Grove de temperatura y humedad (DHT11) + LCD + buzzer
 After=multi-user.target
 
 [Service]
@@ -22,6 +22,9 @@ Environment=GROVE_MODULO=0
 Environment=LCD=1
 # Versión de la LCD: 4 (v4.0 o anterior), 5 (v5.0) o auto (detecta sola)
 Environment=LCD_VERSION=4
+# Grove Buzzer en un puerto digital: BUZZER=1 activo, BUZZER=0 sin buzzer; puerto D3 -> 3
+Environment=BUZZER=1
+Environment=BUZZER_PUERTO=3
 
 [Install]
 WantedBy=multi-user.target
